@@ -84,8 +84,14 @@ export function SinceYouLooked({ repoId, weekLine }: { repoId: string; weekLine:
     }
   }, [repoId, briefing, marker]);
 
-  // A failed poll after a briefing has shown keeps the briefing on screen.
-  if (marker === undefined || (error && !briefing)) return <>{weekLine}</>;
+  // Once any briefing has shown this visit, a failed request keeps the panel
+  // and its controls (a failed poll keeps its briefing; a failed switch says so).
+  const [shownOnce, setShownOnce] = useState(false);
+  useEffect(() => {
+    if (briefing) setShownOnce(true);
+  }, [briefing]);
+
+  if (marker === undefined || (error && !briefing && !shownOnce)) return <>{weekLine}</>;
   return (
     <>
       {marker ? null : weekLine}
@@ -95,6 +101,7 @@ export function SinceYouLooked({ repoId, weekLine }: { repoId: string; weekLine:
         kind={kind}
         depth={depth}
         marker={marker}
+        failed={!!error && !briefing}
         onKind={setKind}
         onDepth={setDepth}
       />
@@ -108,6 +115,7 @@ export function BriefingPanel({
   kind,
   depth,
   marker,
+  failed = false,
   onKind,
   onDepth,
 }: {
@@ -116,6 +124,8 @@ export function BriefingPanel({
   kind: BriefingWindowKind;
   depth: BriefingDepth;
   marker: string | null;
+  /** This window's request failed; another window's briefing has shown. */
+  failed?: boolean;
   onKind: (kind: BriefingWindowKind) => void;
   onDepth: (depth: BriefingDepth) => void;
 }) {
@@ -157,7 +167,7 @@ export function BriefingPanel({
       {current ? (
         <BriefingBody repoId={repoId} briefing={current} marker={marker} />
       ) : (
-        <p className="m-0 text-xs text-[var(--color-text-tertiary)]">{t("loading")}</p>
+        <p className="m-0 text-xs text-[var(--color-text-tertiary)]">{t(failed ? "failed" : "loading")}</p>
       )}
     </OverviewSection>
   );
